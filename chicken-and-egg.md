@@ -50,7 +50,6 @@ graph TB
     I2 -.->|automated review CEG-3| I1
     I3 -.->|Claude self-review CEG-5| I1
     I3 -.->|Claude self-review CEG-5| I2
-    I8 -.->|markdown lint CEG-10| I1
     I4 -.->|output contract CEG-8| I5
 ```
 
@@ -76,7 +75,6 @@ graph TB
     I2[#2 CI Workflow] -.->|automated review CEG-3| I1
     I3[#3 3-Layer Review] -.->|Claude self-review CEG-5| I1
     I7[#7 lefthook] -.->|branch naming CEG-1| I1
-    I8[#8 markdownlint] -.->|markdown lint CEG-10| I1
     I10[#10 commitlint] -.->|commit format CEG-2| I1
     classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
 ```
@@ -227,15 +225,14 @@ graph TB
 
 ### #8 — markdownlint
 
-Depends on: #10. Unlocks: #9, #11. Creates CEG-10 pointing back at #1. No inbound CEG
-arrows — every issue from here onward is fully protected.
+Depends on: #10. Unlocks: #9, #11. No CEG arrows in or out — every issue from here onward
+is fully protected.
 
 ```mermaid
 graph TB
     I10[#10 commitlint] --> I8[#8 markdownlint]:::focus
     I8 --> I9[#9 CLAUDE.md]
     I8 --> I11[#11 Templates]
-    I8 -.->|markdown lint CEG-10| I1[#1 DevContainer]
     classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
 ```
 
@@ -296,8 +293,8 @@ quality), **Low** (cosmetic/process).
 | CEG-7 | Hook coexistence: Claude Code hook must survive lefthook install | Medium | #7 | #7 (itself) | E |
 | CEG-8 | PE/CE output contract undefined when metrics schema is authored | High | #4–#5 | #4 (PE/CE hook) | F |
 | CEG-9 | Hook mechanism for #1 undefined (no hook system yet) | Low | #1 | #7 (lefthook) | — |
-| CEG-10 | CLAUDE.md not lintable until markdownlint arrives in #8 | Low | #1–#7 | #8 (markdownlint) | D |
-| CEG-11 | Retroactive markdown cleanup not in #8's original scope | Medium | #8 | #8 (itself) | D |
+| CEG-10 | ~~CLAUDE.md not lintable until markdownlint~~ — resolved by reordering (#8 before #9) | — | — | — | resolved |
+| CEG-11 | ~~Retroactive markdown cleanup~~ — resolved by reordering | — | — | — | resolved |
 | CEG-12 | Skills framework unavailable when first hooks/skills are authored | Low | #3–#6 | #13 (SDLC skills) | — |
 | CEG-13 | Branch protection not active during repo setup | Medium | #1–#11 | #12 (branch protection) | — |
 | CEG-14 | PR/issue templates unavailable for early issues | Low | #1–#10 | #11 (templates) | — |
@@ -308,7 +305,6 @@ quality), **Low** (cosmetic/process).
 **Fix key:**
 - **B** — Self-enforced branch naming AC
 - **C** — Self-enforced commit format AC
-- **D** — Retroactive markdownlint cleanup AC
 - **E** — Claude Code hook identity/coexistence Deliverable
 - **F** — PE/CE output contract Deliverable
 - **G** — Manual human review AC (no CI bootstrap constraint)
@@ -451,8 +447,6 @@ being applied.
 ```
 - [ ] All commits follow `type(#N): message` format
       (self-enforced; automated enforcement arrives in #10)
-- [ ] All pre-existing .md files in the repo pass markdownlint after this PR merges
-      (fix any violations as part of this issue's scope)
 ```
 
 ---
