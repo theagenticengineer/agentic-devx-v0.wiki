@@ -7,6 +7,7 @@ Tech-stack agnostic Agentic SDLC scaffold. Works for Ruby/Rails, TypeScript, Pyt
 ## Documents
 
 - [[Technical Design|technical-design]] — Architecture, design principles, component inventory, dependency graph, and issue breakdown
+- [[Chicken-and-Egg|chicken-and-egg]] — 17 CEG conditions in SDLC bootstrapping, resolution strategies, and per-issue pure approach additions
 
 ---
 
