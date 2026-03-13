@@ -58,11 +58,11 @@ PR #4:  + PE/CE coaching on every prompt
 PR #5:  + metrics tracking (pe/ce scores always populated)
 PR #6:  + agent journal (captures Aha! moments)
 PR #7:  + lefthook wires layers 1+2 as pre-commit + branch name check
+PR #12: branch protection active (no direct pushes, PR + CI required)
+PR #10: + commitlint (commit-msg hook — all subsequent commits enforced)
 PR #8:  + markdownlint
 PR #9:  + CLAUDE.md linted
-PR #10: + commitlint
 PR #11: + templates linted
-PR #12: branch protection active
 PR #13: + local /adx:review-pr skill
 ```
 
@@ -150,7 +150,7 @@ Three hooks that fire during agent interactions. All tech-stack agnostic.
 - Pre-commit hook via lefthook: lint + autoformat markdown
 - CI update: markdownlint step
 - mise task: `mise run lint:md`
-- PRECONDITIONS: DC-Issue #7 (lefthook exists)
+- PRECONDITIONS: DC-Issue #10 (conventional commits enforced — markdownlint adds the next quality gate)
 
 **DC-Issue #10: Conventional commits**
 - Install commitlint via mise/Node
@@ -158,7 +158,7 @@ Three hooks that fire during agent interactions. All tech-stack agnostic.
 - Commit-msg hook via lefthook
 - CI update: commitlint step
 - mise task: `mise run lint:commits`
-- PRECONDITIONS: DC-Issue #9 (CLAUDE.md defines commit format)
+- PRECONDITIONS: DC-Issue #12 (branch protection active — all subsequent commits are enforced)
 
 ### Layer 5: Constitution + Templates (DC-Issues #9, #11, #12)
 
@@ -187,7 +187,7 @@ PRECONDITIONS: DC-Issue #8 (CLAUDE.md is markdown — must be linted)
 **DC-Issue #12: GitHub repo settings**
 - `gh` CLI: squash-only merge, delete branch on merge
 - Branch protection on `main`: no direct pushes, require PR, require CI
-- PRECONDITIONS: DC-Issue #11
+- PRECONDITIONS: DC-Issue #7
 
 ### Layer 6: Skills (DC-Issue #13)
 
@@ -220,18 +220,17 @@ DC-Issue #1 (DevContainer + mise)
     │               │
     │               └── DC-Issue #7 (lefthook + branch naming)
     │                       │
-    │                       ├── DC-Issue #8 (Markdown tooling)
-    │                       │       │
-    │                       │       ├── DC-Issue #9 (CLAUDE.md constitution)
-    │                       │       │       │
-    │                       │       │       ├── DC-Issue #10 (Conventional commits)
-    │                       │       │       └── DC-Issue #13 (SDLC Skills v1)
-    │                       │       │
-    │                       │       └── DC-Issue #11 (Issue + PR templates)
-    │                       │               │
-    │                       │               └── DC-Issue #12 (GitHub repo settings)
-    │                       │
-    │                       └── (lefthook wires layers 1+2 as pre-commit)
+    │                       └── DC-Issue #12 (GitHub repo settings — branch protection)
+    │                               │
+    │                               └── DC-Issue #10 (Conventional commits)
+    │                                       │
+    │                                       └── DC-Issue #8 (Markdown tooling)
+    │                                               │
+    │                                               ├── DC-Issue #9 (CLAUDE.md constitution)
+    │                                               │       │
+    │                                               │       └── DC-Issue #13 (SDLC Skills v1)
+    │                                               │
+    │                                               └── DC-Issue #11 (Issue + PR templates)
     │
     ├── DC-Issue #4 (PE/CE Coach hook)
     │       │
@@ -245,15 +244,12 @@ DC-Issue #1 (DevContainer + mise)
 
 ```
 Stack A (platform → CI → review → hooks → quality):
-  #1 → #2 → #3 → #7 → #8 → #9 → #10
-                              → #11 → #12
+  #1 → #2 → #3 → #7 → #12 → #10 → #8 → #9 → #11
+                                          → #13 (parallel from #9)
 
 Stack B (hooks — parallel from #1):
   #1 → #4 → #5
          → #6
-
-Parallel from #9:
-  #13 (skills)
 ```
 
 ---
@@ -269,11 +265,11 @@ Parallel from #9:
 | #5 | Work Tracker Hook (Metrics Database) | #4 | Sonnet |
 | #6 | Agent Journal Hook | #4 | Sonnet |
 | #7 | lefthook + branch naming convention | #3 | Sonnet |
-| #8 | Markdown tooling (markdownlint + mdformat) | #7 | Haiku |
+| #12 | GitHub repo settings (branch protection) | #7 | Haiku |
+| #10 | Conventional commits | #12 | Haiku |
+| #8 | Markdown tooling (markdownlint + mdformat) | #10 | Haiku |
 | #9 | CLAUDE.md base constitution | #8 | Opus 200k |
-| #10 | Conventional commits | #9 | Haiku |
 | #11 | Issue + PR templates | #8 | Haiku |
-| #12 | GitHub repo settings | #11 | Haiku |
 | #13 | SDLC Skills v1 (`adx:` prefix) | #9 | Sonnet |
 
 **Model rationale:**

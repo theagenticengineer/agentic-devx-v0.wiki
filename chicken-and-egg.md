@@ -20,39 +20,37 @@ Solid arrows = forward dependency (A must ship before B). Dashed arrows = enforc
 
 ```mermaid
 graph TB
-    I1[#1 DevContainer] --> I2[#2 Gemini Review]
-    I2 --> I3[#3 Claude Hook]
-    I3 --> I4[#4 PE/CE Hook]
+    I1[#1 DevContainer] --> I2[#2 CI Workflow]
+    I2 --> I3[#3 3-Layer Review]
+    I1 --> I4[#4 PE/CE Hook]
     I4 --> I5[#5 Work Tracker]
-    I5 --> I6[#6 Agent Journal]
-    I6 --> I7[#7 lefthook]
-    I7 --> I8[#8 markdownlint]
+    I4 --> I6[#6 Agent Journal]
+    I3 --> I7[#7 lefthook]
+    I7 --> I12[#12 Branch Protection]
+    I12 --> I10[#10 commitlint]
+    I10 --> I8[#8 markdownlint]
     I8 --> I9[#9 CLAUDE.md]
-    I9 --> I10[#10 commitlint]
-    I10 --> I11[#11 Templates]
-    I11 --> I12[#12 Branch Protection]
-    I12 --> I13[#13 SDLC Skills]
+    I8 --> I11[#11 Templates]
+    I9 --> I13[#13 SDLC Skills]
 
-    I7 -.->|enforces branch naming CEG-1| I1
-    I7 -.->|enforces branch naming CEG-1| I2
-    I7 -.->|enforces branch naming CEG-1| I3
-    I7 -.->|enforces branch naming CEG-1| I4
-    I7 -.->|enforces branch naming CEG-1| I5
-    I7 -.->|enforces branch naming CEG-1| I6
-    I10 -.->|enforces commit format CEG-2| I1
-    I10 -.->|enforces commit format CEG-2| I2
-    I10 -.->|enforces commit format CEG-2| I3
-    I10 -.->|enforces commit format CEG-2| I4
-    I10 -.->|enforces commit format CEG-2| I5
-    I10 -.->|enforces commit format CEG-2| I6
-    I10 -.->|enforces commit format CEG-2| I7
-    I10 -.->|enforces commit format CEG-2| I8
-    I10 -.->|enforces commit format CEG-2| I9
+    I7 -.->|branch naming CEG-1| I1
+    I7 -.->|branch naming CEG-1| I2
+    I7 -.->|branch naming CEG-1| I3
+    I7 -.->|branch naming CEG-1| I4
+    I7 -.->|branch naming CEG-1| I5
+    I7 -.->|branch naming CEG-1| I6
+    I10 -.->|commit format CEG-2| I1
+    I10 -.->|commit format CEG-2| I2
+    I10 -.->|commit format CEG-2| I3
+    I10 -.->|commit format CEG-2| I4
+    I10 -.->|commit format CEG-2| I5
+    I10 -.->|commit format CEG-2| I6
+    I10 -.->|commit format CEG-2| I7
+    I10 -.->|commit format CEG-2| I12
     I2 -.->|automated review CEG-3| I1
     I3 -.->|Claude self-review CEG-5| I1
     I3 -.->|Claude self-review CEG-5| I2
     I8 -.->|markdown lint CEG-10| I1
-    I8 -.->|markdown lint CEG-10| I9
     I4 -.->|output contract CEG-8| I5
 ```
 
