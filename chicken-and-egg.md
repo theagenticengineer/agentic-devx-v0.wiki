@@ -56,6 +56,210 @@ graph TB
 
 ---
 
+## Per-Issue Dependency Charts
+
+Each chart shows: what the issue **depends on** (preconditions), the issue itself
+(highlighted), and what it **unlocks** (direct successors). Dashed arrows show CEG
+enforcement gaps **created by this issue** — rules it retroactively enforces on earlier work.
+
+---
+
+### #1 — DevContainer
+
+First issue. No preconditions. Unlocks the CI and hooks tracks. All enforcement gaps point
+back here — nothing existed to enforce anything when this PR landed.
+
+```mermaid
+graph TB
+    I1[#1 DevContainer]:::focus --> I2[#2 CI Workflow]
+    I1 --> I4[#4 PE/CE Hook]
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #2 — CI Workflow
+
+Depends on: #1. Unlocks: #3. Creates CEG-3: Gemini review now exists, but #1 shipped
+without it.
+
+```mermaid
+graph TB
+    I1[#1 DevContainer] --> I2[#2 CI Workflow]:::focus
+    I2 --> I3[#3 3-Layer Review]
+    I2 -.->|automated review CEG-3| I1
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #3 — 3-Layer Review
+
+Depends on: #2. Unlocks: #7. Creates CEG-5: Claude self-review now exists, but #1 and #2
+shipped without it.
+
+```mermaid
+graph TB
+    I2[#2 CI Workflow] --> I3[#3 3-Layer Review]:::focus
+    I3 --> I7[#7 lefthook]
+    I3 -.->|Claude self-review CEG-5| I1[#1 DevContainer]
+    I3 -.->|Claude self-review CEG-5| I2
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #4 — PE/CE Hook
+
+Depends on: #1 (parallel track). Unlocks: #5, #6. Creates CEG-8: defines the output
+contract that #5's schema depends on.
+
+```mermaid
+graph TB
+    I1[#1 DevContainer] --> I4[#4 PE/CE Hook]:::focus
+    I4 --> I5[#5 Work Tracker]
+    I4 --> I6[#6 Agent Journal]
+    I4 -.->|output contract CEG-8| I5
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #5 — Work Tracker
+
+Depends on: #4. Leaf node on the hooks track — unlocks nothing further.
+
+```mermaid
+graph TB
+    I4[#4 PE/CE Hook] --> I5[#5 Work Tracker]:::focus
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #6 — Agent Journal
+
+Depends on: #4. Leaf node on the hooks track — unlocks nothing further.
+
+```mermaid
+graph TB
+    I4[#4 PE/CE Hook] --> I6[#6 Agent Journal]:::focus
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #7 — lefthook
+
+Depends on: #3. Unlocks: #12. Creates CEG-1: branch naming is now enforced, but #1–#6
+shipped without it.
+
+```mermaid
+graph TB
+    I3[#3 3-Layer Review] --> I7[#7 lefthook]:::focus
+    I7 --> I12[#12 Branch Protection]
+    I7 -.->|branch naming CEG-1| I1[#1 DevContainer]
+    I7 -.->|branch naming CEG-1| I2[#2 CI Workflow]
+    I7 -.->|branch naming CEG-1| I3
+    I7 -.->|branch naming CEG-1| I4[#4 PE/CE Hook]
+    I7 -.->|branch naming CEG-1| I5[#5 Work Tracker]
+    I7 -.->|branch naming CEG-1| I6[#6 Agent Journal]
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #12 — Branch Protection
+
+Depends on: #7. Unlocks: #10. Bootstrap exception: this PR cannot itself be protected by
+branch protection — one irreducible CEG. All PRs from #10 onward are fully protected.
+
+```mermaid
+graph TB
+    I7[#7 lefthook] --> I12[#12 Branch Protection]:::focus
+    I12 --> I10[#10 commitlint]
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #10 — commitlint
+
+Depends on: #12. Unlocks: #8. Creates CEG-2: commit format is now enforced, but #1–#7 and
+#12 shipped without it.
+
+```mermaid
+graph TB
+    I12[#12 Branch Protection] --> I10[#10 commitlint]:::focus
+    I10 --> I8[#8 markdownlint]
+    I10 -.->|commit format CEG-2| I1[#1 DevContainer]
+    I10 -.->|commit format CEG-2| I2[#2 CI Workflow]
+    I10 -.->|commit format CEG-2| I3[#3 3-Layer Review]
+    I10 -.->|commit format CEG-2| I4[#4 PE/CE Hook]
+    I10 -.->|commit format CEG-2| I5[#5 Work Tracker]
+    I10 -.->|commit format CEG-2| I6[#6 Agent Journal]
+    I10 -.->|commit format CEG-2| I7[#7 lefthook]
+    I10 -.->|commit format CEG-2| I12
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #8 — markdownlint
+
+Depends on: #10. Unlocks: #9, #11. Creates CEG-10: markdown is now linted, but #1 shipped
+markdown files before this existed. All subsequent markdown is linted from day one of authoring.
+
+```mermaid
+graph TB
+    I10[#10 commitlint] --> I8[#8 markdownlint]:::focus
+    I8 --> I9[#9 CLAUDE.md]
+    I8 --> I11[#11 Templates]
+    I8 -.->|markdown lint CEG-10| I1[#1 DevContainer]
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #9 — CLAUDE.md
+
+Depends on: #8. Unlocks: #13. The constitution arrives after all enforcement mechanisms
+are already active — it documents what is already enforced, not what is intended.
+
+```mermaid
+graph TB
+    I8[#8 markdownlint] --> I9[#9 CLAUDE.md]:::focus
+    I9 --> I13[#13 SDLC Skills]
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #11 — Templates
+
+Depends on: #8. Leaf node — unlocks nothing further in the bootstrap chain.
+
+```mermaid
+graph TB
+    I8[#8 markdownlint] --> I11[#11 Templates]:::focus
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
+### #13 — SDLC Skills
+
+Depends on: #9. Leaf node — the repo is fully operational at this point. All 7 `adx:`
+skills are available; no further bootstrapping required.
+
+```mermaid
+graph TB
+    I9[#9 CLAUDE.md] --> I13[#13 SDLC Skills]:::focus
+    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
+```
+
+---
+
 ## CEG Condition Table
 
 All 17 conditions. Severity: **High** (violates structural integrity), **Medium** (degrades
