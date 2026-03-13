@@ -19,7 +19,7 @@ Solid arrows = forward dependency (A must ship before B). Dashed arrows = enforc
 (B enforces a rule A was supposed to follow but couldn't, because B didn't exist yet).
 
 ```mermaid
-graph LR
+graph TB
     I1[#1 DevContainer] --> I2[#2 Gemini Review]
     I2 --> I3[#3 Claude Hook]
     I3 --> I4[#4 PE/CE Hook]
