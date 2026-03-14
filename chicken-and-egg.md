@@ -20,12 +20,11 @@ Solid arrows = forward dependency (A must ship before B). Dashed arrows = enforc
 
 ```mermaid
 graph TB
-    I1[#1 CI Workflow] --> I2[#2 DevContainer]
-    I2 --> I3[#3 3-Layer Review]
-    I2 --> I4[#4 PE/CE Hook]
+    I1[#1 CI Workflow] --> I3[#3 DevContainer + Review]
+    I3 --> I4[#4 PE/CE Hook]
+    I3 --> I7[#7 lefthook]
     I4 --> I5[#5 Work Tracker]
     I4 --> I6[#6 Agent Journal]
-    I3 --> I7[#7 lefthook]
     I7 --> I12[#12 Branch Protection]
     I12 --> I10[#10 commitlint]
     I10 --> I8[#8 markdownlint]
@@ -34,13 +33,11 @@ graph TB
     I9 --> I13[#13 SDLC Skills]
 
     I7 -.->|branch naming CEG-1| I1
-    I7 -.->|branch naming CEG-1| I2
     I7 -.->|branch naming CEG-1| I3
     I7 -.->|branch naming CEG-1| I4
     I7 -.->|branch naming CEG-1| I5
     I7 -.->|branch naming CEG-1| I6
     I10 -.->|commit format CEG-2| I1
-    I10 -.->|commit format CEG-2| I2
     I10 -.->|commit format CEG-2| I3
     I10 -.->|commit format CEG-2| I4
     I10 -.->|commit format CEG-2| I5
@@ -48,8 +45,7 @@ graph TB
     I10 -.->|commit format CEG-2| I7
     I10 -.->|commit format CEG-2| I12
     I1 -.->|CEG-3 self-referential| I1
-    I3 -.->|Claude self-review CEG-5| I1
-    I3 -.->|Claude self-review CEG-5| I2
+    I3 -.->|review procedure CEG-5| I1
     I4 -.->|output contract CEG-8| I5
 ```
 
@@ -65,15 +61,15 @@ dashed arrows = CEG enforcement gaps (direction shows enforcer → gap issue).
 
 ### #1 — CI Workflow
 
-No preconditions. Unlocks: #2 (DevContainer). Self-referential bootstrap exception: creates
-CI but cannot itself pass CI. Mitigation: `scripts/gemini-review.sh` run locally. Three
-enforcers arrive later with CEG gaps pointing back here.
+No preconditions. Unlocks: #3 (DevContainer + Multi-Layer Review). Self-referential bootstrap
+exception: creates CI but cannot itself pass CI. Mitigation: `scripts/gemini-review.sh` run
+locally. Three enforcers arrive later with CEG gaps pointing back here.
 
 ```mermaid
 graph TB
-    I1[#1 CI Workflow]:::focus --> I2[#2 DevContainer]
+    I1[#1 CI Workflow]:::focus --> I3[#3 DevContainer + Review]
     I1 -.->|CEG-3 self-referential| I1
-    I3[#3 3-Layer Review] -.->|Claude self-review CEG-5| I1
+    I3[#3 DevContainer + Review] -.->|review procedure CEG-5| I1
     I7[#7 lefthook] -.->|branch naming CEG-1| I1
     I10[#10 commitlint] -.->|commit format CEG-2| I1
     classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
@@ -81,37 +77,26 @@ graph TB
 
 ---
 
-### #2 — DevContainer
+### #2 — ~~closed — merged into #3~~
 
-Depends on: #1 (CI Workflow). CI exists — this PR gets real Gemini review from day one.
-Unlocks both the review track (#3) and the hooks track (#4). Receives CEG-1, CEG-2, CEG-5
-from later enforcers.
-
-```mermaid
-graph TB
-    I1[#1 CI Workflow] --> I2[#2 DevContainer]:::focus
-    I2 --> I3[#3 3-Layer Review]
-    I2 --> I4[#4 PE/CE Hook]
-    I3[#3 3-Layer Review] -.->|Claude self-review CEG-5| I2
-    I7[#7 lefthook] -.->|branch naming CEG-1| I2
-    I10[#10 commitlint] -.->|commit format CEG-2| I2
-    classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
-```
+Issue #2 (DevContainer) was merged into Issue #3 (Multi-Layer Review) to form a single
+combined PR: **DevContainer + mise + Multi-Layer Review**. No separate chart — see #3.
 
 ---
 
-### #3 — 3-Layer Review
+### #3 — DevContainer + Multi-Layer Review
 
-Depends on: #2. Unlocks: #7. Creates CEG-5 pointing back at #1 and #2.
+Depends on: #1. Absorbs #2 (DevContainer). Unlocks: #4 (PE/CE Hook), #7 (lefthook).
+Creates CEG-5 pointing back at #1 — the review procedure didn't exist when #1 shipped.
 Receives CEG-1 (#7) and CEG-2 (#10) — shipped before branch naming and commit format
 were enforced.
 
 ```mermaid
 graph TB
-    I2[#2 DevContainer] --> I3[#3 3-Layer Review]:::focus
+    I1[#1 CI Workflow] --> I3[#3 DevContainer + Review]:::focus
+    I3 --> I4[#4 PE/CE Hook]
     I3 --> I7[#7 lefthook]
-    I3 -.->|Claude self-review CEG-5| I1[#1 CI Workflow]
-    I3 -.->|Claude self-review CEG-5| I2
+    I3 -.->|review procedure CEG-5| I1
     I7[#7 lefthook] -.->|branch naming CEG-1| I3
     I10[#10 commitlint] -.->|commit format CEG-2| I3
     classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
@@ -121,12 +106,12 @@ graph TB
 
 ### #4 — PE/CE Hook
 
-Depends on: #2 (DevContainer, parallel track). Unlocks: #5, #6. Creates CEG-8: defines
+Depends on: #3 (DevContainer + Multi-Layer Review). Unlocks: #5, #6. Creates CEG-8: defines
 the output contract #5 depends on. Receives CEG-1 (#7) and CEG-2 (#10).
 
 ```mermaid
 graph TB
-    I2[#2 DevContainer] --> I4[#4 PE/CE Hook]:::focus
+    I3[#3 DevContainer + Review] --> I4[#4 PE/CE Hook]:::focus
     I4 --> I5[#5 Work Tracker]
     I4 --> I6[#6 Agent Journal]
     I4 -.->|output contract CEG-8| I5
@@ -169,15 +154,14 @@ graph TB
 
 ### #7 — lefthook
 
-Depends on: #3. Unlocks: #12. Creates CEG-1 pointing back at all six earlier issues.
+Depends on: #3. Unlocks: #12. Creates CEG-1 pointing back at all five earlier issues.
 Receives CEG-2 (#10) — shipped before commit format was enforced.
 
 ```mermaid
 graph TB
-    I3[#3 3-Layer Review] --> I7[#7 lefthook]:::focus
+    I3[#3 DevContainer + Review] --> I7[#7 lefthook]:::focus
     I7 --> I12[#12 Branch Protection]
     I7 -.->|branch naming CEG-1| I1[#1 CI Workflow]
-    I7 -.->|branch naming CEG-1| I2[#2 DevContainer]
     I7 -.->|branch naming CEG-1| I3
     I7 -.->|branch naming CEG-1| I4[#4 PE/CE Hook]
     I7 -.->|branch naming CEG-1| I5[#5 Work Tracker]
@@ -205,7 +189,7 @@ graph TB
 
 ### #10 — commitlint
 
-Depends on: #12. Unlocks: #8. Creates CEG-2 pointing back at all eight earlier issues —
+Depends on: #12. Unlocks: #8. Creates CEG-2 pointing back at all seven earlier issues —
 the largest enforcement fan-out in the chain. No inbound CEG arrows.
 
 ```mermaid
@@ -213,8 +197,7 @@ graph TB
     I12[#12 Branch Protection] --> I10[#10 commitlint]:::focus
     I10 --> I8[#8 markdownlint]
     I10 -.->|commit format CEG-2| I1[#1 CI Workflow]
-    I10 -.->|commit format CEG-2| I2[#2 DevContainer]
-    I10 -.->|commit format CEG-2| I3[#3 3-Layer Review]
+    I10 -.->|commit format CEG-2| I3[#3 DevContainer + Review]
     I10 -.->|commit format CEG-2| I4[#4 PE/CE Hook]
     I10 -.->|commit format CEG-2| I5[#5 Work Tracker]
     I10 -.->|commit format CEG-2| I6[#6 Agent Journal]
@@ -286,11 +269,11 @@ quality), **Low** (cosmetic/process).
 
 | ID | Description | Severity | Affected Issues | Enforcer Issue | Fix |
 |----|-------------|----------|-----------------|----------------|-----|
-| CEG-1 | Branch naming convention not enforced during early issues | Medium | #1–#6 | #7 (lefthook) | B |
-| CEG-2 | Commit message format not enforced during setup | High | #1–#7, #12 | #10 (commitlint) | C |
+| CEG-1 | Branch naming convention not enforced during early issues | Medium | #1, #3–#6 | #7 (lefthook) | B |
+| CEG-2 | Commit message format not enforced during setup | High | #1, #3–#7, #12 | #10 (commitlint) | C |
 | CEG-3 | CI Workflow PR cannot be reviewed by CI it creates — self-referential bootstrap exception | High | #1 | #1 (itself) | G |
 | CEG-4 | ~~Gemini review self-referential~~ — merged into CEG-3 (same issue, same PR) | — | — | — | merged |
-| CEG-5 | Claude self-review hook absent for earliest PRs | Medium | #1–#2 | #3 (Claude hook) | — |
+| CEG-5 | 3-layer review procedure absent when CI Workflow shipped | Medium | #1 | #3 (DevContainer + Review) | — |
 | CEG-6 | Hook identity ambiguity: raw git hook vs Claude Code hook | Medium | #3 | #7 (lefthook) | E |
 | CEG-7 | Hook coexistence: Claude Code hook must survive lefthook install | Medium | #7 | #7 (itself) | E |
 | CEG-8 | PE/CE output contract undefined when metrics schema is authored | High | #4–#5 | #4 (PE/CE hook) | F |
@@ -349,27 +332,22 @@ being applied.
 
 ---
 
-### Issue #2 — DevContainer
+### Issue #2 — ~~closed — merged into #3~~
 
-**Add to Acceptance Criteria:**
-
-```
-- [ ] Branch name follows `type/issue-N-short-description` format
-      (self-enforced; automated enforcement arrives in #7)
-- [ ] All commits follow `type(#N): message` format
-      (self-enforced; automated enforcement arrives in #10)
-- [ ] CI Gemini review passes (CI exists from #1 — first PR with real remote review)
-```
+No per-issue additions needed. Deliverables absorbed into Issue #3.
 
 ---
 
-### Issue #3 — Claude Self-Review Hook
+### Issue #3 — DevContainer + mise + Multi-Layer Review
 
 **Add to Deliverables:**
 
 ```
 - Claude self-review is implemented as a **Claude Code hook** (`.claude/hooks/`) — not a raw
   git hook. It is independent of lefthook and survives lefthook installation in #7.
+- Multi-layer review procedure established: Layer 1 (Claude self-review via `/review`),
+  Layer 2 (PAL cross-model review), Layer 3 (Gemini CI review). Layers 1 and 2 are
+  AC-enforced — never hooks. All three layers active from this PR onward.
 ```
 
 **Add to Acceptance Criteria:**
@@ -379,6 +357,9 @@ being applied.
       (self-enforced; automated enforcement arrives in #7)
 - [ ] All commits follow `type(#N): message` format
       (self-enforced; automated enforcement arrives in #10)
+- [ ] Layer 1: `/review` self-review output posted as PR comment
+- [ ] Layer 2: PAL cross-model review output posted as PR comment
+- [ ] Layer 3: CI Gemini review passes
 ```
 
 ---
