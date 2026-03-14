@@ -23,24 +23,31 @@ Issues #2 (CI Workflow), #3 (Multi-Layer Review), #7 (lefthook + branch naming),
 #8 (markdownlint + mdformat), #9 (CLAUDE.md), #10 (commitlint), #11 (Issue + PR
 templates), and #12 (GitHub repo settings) were all absorbed into Issue #1.
 
-Additionally, the `/adx:review-pr` skill from #13 is included in #1 to enable the
-multi-layer review workflow as a skill from the first PR onward.
+Additionally, 4 of the 7 `adx:` skills from #13 are included in #1 because they are
+used during the bootstrap itself:
+
+| Skill | Why in #1 |
+|-------|-----------|
+| `/adx:create-issue` | Used to create Issue #1 conforming to the SDLC template |
+| `/adx:worktree` | Used to create the first worktree with branch naming validation |
+| `/adx:review-pr` | Executes the multi-layer review workflow on the bootstrap PR |
+| `/adx:post-merge` | Needed for post-merge cleanup after bootstrap merges |
 
 **Rationale:** All are foundational infrastructure that the bootstrap issue can self-validate
 by ordering its internal steps correctly. Templates must exist before the first issue and
-PR are created. Markdownlint must exist to lint the templates. CLAUDE.md must exist to
-define conventions. The review skill must exist to execute the review workflow. Keeping
-them separate created artificial CEG conditions that vanish when combined.
+PR are created. Skills must exist before the workflows they automate are executed.
+Markdownlint must exist to lint the templates. CLAUDE.md must exist to define conventions.
+Keeping them separate created artificial CEG conditions that vanish when combined.
 
 ### Active Issues
 
 | Issue | Title | Preconditions |
 |-------|-------|---------------|
-| #1 | Bootstrap (DevContainer + CI + Review + Git Workflows + Repo Settings + Markdown Tooling + CLAUDE.md + Templates + Review Skill) | Bare repo |
+| #1 | Bootstrap (DevContainer + CI + Review + Git Workflows + Repo Settings + Markdown Tooling + CLAUDE.md + Templates + 4 Skills) | Bare repo |
 | #4 | PE/CE Coach Hook | #1 |
 | #5 | Work Tracker Hook (Metrics Database) | #4 |
 | #6 | Agent Journal Hook | #4 |
-| #13 | SDLC Skills v1 (remaining 6 `adx:` skills) | #1 |
+| #13 | SDLC Skills v1 (remaining 3 `adx:` skills) | #1 |
 
 ### Dependency Chain
 
@@ -82,34 +89,43 @@ tool validates itself within the same PR. This is the execution sequence:
 ```mermaid
 graph TB
     S1["1. Create .github/ISSUE_TEMPLATE/sdlc.md"]:::step
-    S2["2. Create Issue #1 conforming to sdlc.md template"]:::step
-    S3["3. Install mise + lefthook + branch naming hook"]:::step
-    S4["4. git checkout -b feat/issue-1-bootstrap<br/>(validated by branch naming hook)"]:::step
-    S5["5. Install commitlint + commit tools<br/>(commit validated by commitlint)"]:::step
-    S6["6. Install markdownlint + mdformat<br/>(templates now linted)"]:::step
-    S7["7. CLAUDE.md base constitution + commit<br/>(linted by markdownlint)"]:::step
-    S8["8. .github/PULL_REQUEST_TEMPLATE.md + commit<br/>(linted by markdownlint)"]:::step
-    S9["9. GitHub repo settings script + commit"]:::step
-    S10["10. DevContainer scaffold + commit"]:::step
-    S11["11. scripts/ci-review.sh +<br/>.github/workflows/ci-review.yml + commit"]:::step
-    S12["12. .claude/skills/review-pr/SKILL.md + commit<br/>(review workflow coded as a skill)"]:::step
-    S13["13. Push → create PR conforming to PR template"]:::step
-    S14["14. /adx:review-pr executes:<br/>- /review → 2 PR comments (output + accepted/dismissed)<br/>- PAL review → 2 PR comments (output + accepted/dismissed)<br/>- scripts/ci-review.sh locally → 2 PR comments<br/>(CI posts its own once ci-review.yml is operational)"]:::step
-    S15["15. Graphite installed by DevContainer<br/>→ PRs stay stacked till full SDLC validated"]:::step
+    S2["2. Create /adx:create-issue skill (don't commit yet)"]:::step
+    S3["3. Use /adx:create-issue to create the bootstrap issue"]:::step
+    S4["4. Install mise + lefthook + branch naming hook"]:::step
+    S5["5. Create /adx:worktree skill"]:::step
+    S6["6. Use /adx:worktree to create the first worktree<br/>(branch naming hook validates)"]:::step
+    S7["7. Install commitlint + commit non-markdown files<br/>(commit validated by commitlint)"]:::step
+    S8["8. Install markdownlint + mdformat"]:::step
+    S9["9. Commit linted bootstrap markdown files"]:::step
+    S10["10. CLAUDE.md base constitution + commit<br/>(linted by markdownlint)"]:::step
+    S11["11. .github/PULL_REQUEST_TEMPLATE.md + commit<br/>(linted by markdownlint)"]:::step
+    S12["12. GitHub repo settings script + commit"]:::step
+    S13["13. DevContainer scaffold + commit"]:::step
+    S14["14. scripts/ci-review.sh +<br/>.github/workflows/ci-review.yml + commit"]:::step
+    S15["15. /adx:post-merge skill + commit"]:::step
+    S16["16. /adx:review-pr skill + commit<br/>(review workflow coded as a skill)"]:::step
+    S17["17. Push → create PR conforming to PR template<br/>(PR must exist for review comments)"]:::step
+    S18["18. /adx:review-pr executes:<br/>- /review → 2 PR comments (output + accepted/dismissed)<br/>- PAL review → 2 PR comments (output + accepted/dismissed)<br/>- scripts/ci-review.sh locally → 2 PR comments<br/>(CI posts its own once ci-review.yml is operational)"]:::step
+    S19["19. Graphite installed by DevContainer<br/>→ PRs stay stacked till full SDLC validated"]:::step
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10 --> S11 --> S12 --> S13 --> S14 --> S15
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10 --> S11 --> S12 --> S13 --> S14 --> S15 --> S16 --> S17 --> S18 --> S19
 
     classDef step fill:#e3f2fd,stroke:#1565c0
 ```
 
 **Key properties:**
-- Issue template validates the issue that introduces it (step 1→2)
-- Branch naming hook validates its own branch (step 3→4)
-- Commitlint validates its own commit (step 5)
-- Markdownlint lints the templates and CLAUDE.md that it enables (step 6→7→8)
-- Review skill executes the review workflow it defines (step 12→14)
-- CI review script reviews its own PR locally (step 11→14)
+- `/adx:create-issue` skill creates the issue that introduces it (step 2→3)
+- `/adx:worktree` skill creates the worktree with branch naming validation (step 5→6)
+- Issue template validates the issue that introduces it (step 1→3)
+- Branch naming hook validates its own branch (step 4→6)
+- Commitlint validates its own commit — markdown files deferred until markdownlint is
+  ready (step 7→8→9)
+- Markdownlint lints the templates and CLAUDE.md that it enables (step 8→10→11)
+- `/adx:review-pr` executes the review workflow it defines (step 16→18)
+- CI review script reviews its own PR locally (step 14→18)
+- PR must exist before review comments can be posted (step 17→18)
 - Branch protection activates after merge — all subsequent PRs are protected
+- `/adx:post-merge` handles cleanup after the bootstrap merges (step 15)
 - Graphite is available from the first PR onward
 - PRs stay stacked until the full SDLC is validated
 
@@ -144,10 +160,11 @@ dashed arrows = CEG enforcement gaps (direction shows enforcer → gap issue).
 
 ### #1 — Bootstrap
 
-No preconditions. Absorbs #2, #3, #7, #8, #9, #10, #11, #12, and `/adx:review-pr` from
-#13. Self-validates all enforcement tools, templates, constitution, and review workflow
-via internal step ordering. Unlocks: #4 (PE/CE Hook), #13 (remaining skills). After this
-PR merges, every enforcement mechanism is active.
+No preconditions. Absorbs #2, #3, #7, #8, #9, #10, #11, #12, and 4 skills from #13
+(`create-issue`, `worktree`, `review-pr`, `post-merge`). Self-validates all enforcement
+tools, templates, constitution, skills, and review workflow via internal step ordering.
+Unlocks: #4 (PE/CE Hook), #13 (remaining 3 skills). After this PR merges, every
+enforcement mechanism is active.
 
 ```mermaid
 graph TB
@@ -261,12 +278,11 @@ graph TB
 
 ---
 
-### #13 — SDLC Skills (remaining 6)
+### #13 — SDLC Skills (remaining 3)
 
-Depends on: #1 (Bootstrap — CLAUDE.md defines skill conventions, `/adx:review-pr` already
-exists as reference). No successors, no CEG arrows. Delivers the remaining 6 `adx:` skills:
-`/adx:create-issue`, `/adx:worktree`, `/adx:post-merge`, `/adx:troubleshoot`, `/adx:add-dep`,
-`/adx:recover-rebase`.
+Depends on: #1 (Bootstrap — CLAUDE.md defines skill conventions, 4 skills already exist
+as reference). No successors, no CEG arrows. Delivers the remaining 3 `adx:` skills:
+`/adx:troubleshoot`, `/adx:add-dep`, `/adx:recover-rebase`.
 
 ```mermaid
 graph TB
@@ -327,11 +343,12 @@ Only 3 CEGs remain after the bootstrap. All affect the hooks track (#4–#6).
 
 ### CEG-12 — Skills Framework
 
-The remaining 6 `adx:` skills (#13) do not exist when hooks (#4–#6) are authored. However,
-`/adx:review-pr` is already available from #1, so the review workflow is functional.
-The missing skills (`create-issue`, `worktree`, `post-merge`, `troubleshoot`, `add-dep`,
-`recover-rebase`) are convenience workflows, not enforcement mechanisms. Their absence
-does not compromise quality — it only requires manual execution of the steps they automate.
+The remaining 3 `adx:` skills (#13) do not exist when hooks (#4–#6) are authored. However,
+4 skills are already available from #1 (`create-issue`, `worktree`, `review-pr`,
+`post-merge`), so the core SDLC workflows are functional. The missing skills
+(`troubleshoot`, `add-dep`, `recover-rebase`) are convenience workflows, not enforcement
+mechanisms. Their absence does not compromise quality — it only requires manual execution
+of the steps they automate.
 
 No per-issue additions needed. This is an accepted low-severity gap.
 
@@ -354,8 +371,9 @@ orchestration layer. Making issues self-contained maximizes agent autonomy: an a
 only the issue body has everything it needs to execute correctly, including rules not yet
 machine-enforced.
 
-The bootstrap choreography (Issue #1) is the critical innovation: by ordering internal steps
-so each tool validates itself, 14 of 17 CEG conditions are resolved without any per-issue
-additions or seed files. The remaining 3 are confined to the hooks track (#4–#6) and involve
-the PE/CE output contract (resolved when #4 ships) and the skills framework (accepted
-low-severity gap).
+The bootstrap choreography (Issue #1) is the critical innovation: by ordering its 19
+internal steps so each tool validates itself, 14 of 17 CEG conditions are resolved without
+any per-issue additions or seed files. 4 of the 7 SDLC skills are used during the
+bootstrap itself — the skills that create them. The remaining 3 CEGs are confined to the
+hooks track (#4–#6) and involve the PE/CE output contract (resolved when #4 ships) and
+the skills framework (accepted low-severity gap with only 3 convenience skills missing).
