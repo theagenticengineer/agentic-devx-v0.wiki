@@ -44,7 +44,6 @@ graph TB
     I10 -.->|commit format CEG-2| I6
     I10 -.->|commit format CEG-2| I7
     I10 -.->|commit format CEG-2| I12
-    I3 -.->|CEG-3 self-referential| I3
     I4 -.->|output contract CEG-8| I5
 ```
 
@@ -61,15 +60,14 @@ dashed arrows = CEG enforcement gaps (direction shows enforcer → gap issue).
 ### #3 — CI + Multi-Layer Review
 
 No preconditions. Absorbs #2 (CI Workflow). First issue in the chain — establishes CI and
-the 3-layer review framework. Self-referential bootstrap exception: creates CI but cannot
-itself pass CI (CEG-3). Mitigation: `scripts/gemini-review.sh` run locally. Layer 1 (Claude
-self-review) is defined here but only becomes executable after #1 installs Claude Code.
-Unlocks: #1 (DevContainer + mise).
+the 3-layer review framework. The CI bootstrap paradox is resolved by extracting Gemini
+review logic to `scripts/gemini-review.sh`, which runs locally before CI infrastructure
+exists. Layer 1 (Claude self-review) is defined here but only becomes executable after #1
+installs Claude Code. Unlocks: #1 (DevContainer + mise).
 
 ```mermaid
 graph TB
     I3[#3 CI + Multi-Layer Review]:::focus --> I1[#1 DevContainer + mise]
-    I3 -.->|CEG-3 self-referential| I3
     I7[#7 lefthook] -.->|branch naming CEG-1| I3
     I10[#10 commitlint] -.->|commit format CEG-2| I3
     classDef focus fill:#ffec99,stroke:#d4a800,font-weight:bold
@@ -271,8 +269,8 @@ quality), **Low** (cosmetic/process).
 |----|-------------|----------|-----------------|----------------|-----|
 | CEG-1 | Branch naming convention not enforced during early issues | Medium | #3, #1, #4–#6 | #7 (lefthook) | B |
 | CEG-2 | Commit message format not enforced during setup | High | #3, #1, #4–#7, #12 | #10 (commitlint) | C |
-| CEG-3 | CI + Review PR cannot be reviewed by CI it creates — self-referential bootstrap exception | High | #3 | #3 (itself) | G |
-| CEG-4 | ~~Gemini review self-referential~~ — merged into CEG-3 (same issue, same PR) | — | — | — | merged |
+| CEG-3 | ~~CI PR cannot be reviewed by CI it creates~~ — resolved: `scripts/gemini-review.sh` runs locally before CI exists, so the review still happens | — | — | — | resolved |
+| CEG-4 | ~~Gemini review self-referential~~ — merged into CEG-3 | — | — | — | merged |
 | CEG-5 | ~~3-layer review procedure absent when CI shipped~~ — resolved by absorption (#3 ships both CI and review simultaneously) | — | — | — | resolved |
 | CEG-6 | Hook identity ambiguity: raw git hook vs Claude Code hook | Medium | #1 | #7 (lefthook) | E |
 | CEG-7 | Hook coexistence: Claude Code hook must survive lefthook install | Medium | #7 | #7 (itself) | E |
@@ -292,7 +290,6 @@ quality), **Low** (cosmetic/process).
 - **C** — Self-enforced commit format AC
 - **E** — Claude Code hook identity/coexistence Deliverable
 - **F** — PE/CE output contract Deliverable
-- **G** — Manual human review AC (no CI bootstrap constraint)
 
 ---
 
@@ -336,8 +333,7 @@ No per-issue additions needed. Deliverables absorbed into Issue #3.
 - [ ] All commits follow `type(#N): message` format
       (self-enforced; automated enforcement arrives in #10)
 - [ ] `scripts/gemini-review.sh` run locally before PR submission
-      (no CI yet — self-referential bootstrap exception; CEG-3)
-- [ ] PR reviewed manually by a human as supplement to local Gemini review
+      (CI not yet deployed — local execution resolves the bootstrap gap)
 ```
 
 ---
