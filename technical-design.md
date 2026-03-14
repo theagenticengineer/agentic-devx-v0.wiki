@@ -51,8 +51,8 @@ This principle is why this repo exists — it extracts the SDLC bootstrap from e
 Each issue both installs locally AND updates CI. The enforcement layer grows with each merged PR:
 
 ```
-PR #1:  (no CI, no review)
-PR #2:  + Gemini review in CI (layers 2+3)
+PR #1:  bootstrap exception — no CI yet; agent runs scripts/gemini-review.sh locally as mitigation
+PR #2:  + DevContainer; CI active — Gemini review in CI from the first real PR (layers 2+3)
 PR #3:  + Claude self-review hook (all 3 review layers active)
 PR #4:  + PE/CE coaching on every prompt
 PR #5:  + metrics tracking (pe/ce scores always populated)
@@ -70,9 +70,26 @@ PR #13: + local /adx:review-pr skill
 
 ## Component Inventory
 
-### Layer 0: Platform (DC-Issue #1)
+### Layer 0: CI (DC-Issue #1)
 
-**DevContainer + mise.** The foundation everything else builds on.
+**GitHub Actions base workflow.** The first thing to exist — CI must precede the DevContainer
+so every subsequent PR has real enforcement. Gemini review logic is extracted to
+`scripts/gemini-review.sh` so agents can run it locally independent of CI.
+
+**Files:**
+- `.github/workflows/ci.yml` — runs on every PR; calls `scripts/gemini-review.sh`
+- `scripts/gemini-review.sh` — Gemini API review of the diff; runnable locally and in CI
+- GitHub secret: `GEMINI_API_KEY` (free tier sufficient)
+
+**Bootstrap exception:** This PR has no CI to pass — it creates CI. Mitigation: agent runs
+`scripts/gemini-review.sh` locally before submitting the PR.
+
+**Implementation reference:** `theagenticengineer/theagenticengineer-book/.github/workflows/ai-review.yml` — diff hash dedup, idempotent comment updates
+
+### Layer 1: Platform (DC-Issue #2)
+
+**DevContainer + mise.** The foundation every development tool builds on. Depends on
+DC-Issue #1 so this PR has real CI from day one.
 
 **Files:**
 - `.devcontainer/devcontainer.json` — minimal base image (Debian bookworm), gh CLI feature, `dockerComposeFile` array for merging with project compose files
@@ -83,26 +100,15 @@ PR #13: + local /adx:review-pr skill
 
 **Implementation reference:** Adapt from `/Users/fabio/workspace/ebooks/the-agentic-engineer/.devcontainer/`
 
-### Layer 1: CI (DC-Issue #2)
-
-**GitHub Actions base workflow.** The enforcement layer that every subsequent issue extends.
-
-**Files:**
-- `.github/workflows/ci.yml` — runs on every PR
-- Initial check: Gemini API review of the diff (direct `curl` to `generativelanguage.googleapis.com`)
-- GitHub secret: `GEMINI_API_KEY` (free tier sufficient)
-
-**Implementation reference:** `theagenticengineer/theagenticengineer-book/.github/workflows/ai-review.yml` — diff hash dedup, idempotent comment updates
-
 ### Layer 2: Multi-Layer Review Framework (DC-Issue #3)
 
 **Three review layers, fail-fast chain.**
 
 | Layer | What | When | Dependency |
 |-------|------|------|------------|
-| 1 | Claude self-review | Pre-commit (Claude Code hook) | Claude Code (DC-Issue #1) |
-| 2 | Cross-model review | CI: Gemini API. Local: PAL MCP via lefthook (DC-Issue #7) | DC-Issue #2 (CI), DC-Issue #7 (lefthook) |
-| 3 | CI automated checks | GitHub Actions on PR | DC-Issue #2 |
+| 1 | Claude self-review | Pre-commit (Claude Code hook) | Claude Code (DC-Issue #2) |
+| 2 | Cross-model review | CI: Gemini API. Local: PAL MCP via lefthook (DC-Issue #7) | DC-Issue #1 (CI), DC-Issue #7 (lefthook) |
+| 3 | CI automated checks | GitHub Actions on PR | DC-Issue #1 |
 
 **Extension point:** Projects insert tech-specific quality gates between layers. A Rails project adds RuboCop, Slim Lint, Brakeman between layer 1 and layer 2.
 
@@ -117,7 +123,7 @@ Three hooks that fire during agent interactions. All tech-stack agnostic.
 - Scores PE (clarity, specificity, instruction completeness) using 16 techniques
 - Scores CE (context relevance, window efficiency, background noise) using 15 techniques
 - Generates recommendations, stores lesson-learned entries
-- PRECONDITIONS: DC-Issue #1 (Claude Code installed)
+- PRECONDITIONS: DC-Issue #2 (DevContainer — Claude Code installed; hooks run in the container environment)
 
 **DC-Issue #5: Work Tracker (Metrics Database)**
 - Fires: after each agent interaction
@@ -212,43 +218,43 @@ Implementation reference: `/Users/fabio/workspace/ebooks/the-agentic-engineer/.c
 ## Dependency Graph
 
 ```
-DC-Issue #1 (DevContainer + mise)
+DC-Issue #1 (CI Workflow)
     │
-    ├── DC-Issue #2 (CI workflow)
-    │       │
-    │       └── DC-Issue #3 (Multi-layer review framework)
-    │               │
-    │               └── DC-Issue #7 (lefthook + branch naming)
-    │                       │
-    │                       └── DC-Issue #12 (GitHub repo settings — branch protection)
-    │                               │
-    │                               └── DC-Issue #10 (Conventional commits)
-    │                                       │
-    │                                       └── DC-Issue #8 (Markdown tooling)
-    │                                               │
-    │                                               ├── DC-Issue #9 (CLAUDE.md constitution)
-    │                                               │       │
-    │                                               │       └── DC-Issue #13 (SDLC Skills v1)
-    │                                               │
-    │                                               └── DC-Issue #11 (Issue + PR templates)
-    │
-    ├── DC-Issue #4 (PE/CE Coach hook)
-    │       │
-    │       ├── DC-Issue #5 (Work Tracker hook)
-    │       └── DC-Issue #6 (Agent Journal hook)
-    │
-    └── (base for all subsequent issues)
+    └── DC-Issue #2 (DevContainer + mise)
+            │
+            ├── DC-Issue #3 (Multi-layer review framework)
+            │       │
+            │       └── DC-Issue #7 (lefthook + branch naming)
+            │               │
+            │               └── DC-Issue #12 (GitHub repo settings — branch protection)
+            │                       │
+            │                       └── DC-Issue #10 (Conventional commits)
+            │                               │
+            │                               └── DC-Issue #8 (Markdown tooling)
+            │                                       │
+            │                                       ├── DC-Issue #9 (CLAUDE.md constitution)
+            │                                       │       │
+            │                                       │       └── DC-Issue #13 (SDLC Skills v1)
+            │                                       │
+            │                                       └── DC-Issue #11 (Issue + PR templates)
+            │
+            ├── DC-Issue #4 (PE/CE Coach hook)
+            │       │
+            │       ├── DC-Issue #5 (Work Tracker hook)
+            │       └── DC-Issue #6 (Agent Journal hook)
+            │
+            └── (base for all subsequent issues)
 ```
 
 **Practical Graphite stacks:**
 
 ```
-Stack A (platform → CI → review → hooks → quality):
+Stack A (CI → platform → review → hooks → quality):
   #1 → #2 → #3 → #7 → #12 → #10 → #8 → #9 → #11
                                           → #13 (parallel from #9)
 
-Stack B (hooks — parallel from #1):
-  #1 → #4 → #5
+Stack B (hooks — parallel from #2):
+  #2 → #4 → #5
          → #6
 ```
 
@@ -258,10 +264,10 @@ Stack B (hooks — parallel from #1):
 
 | Issue | Title | Preconditions | Model |
 |-------|-------|---------------|-------|
-| #1 | DevContainer + mise (platform layer) | Bare repo | Sonnet |
-| #2 | CI workflow (base enforcement layer) | #1 | Sonnet |
+| #1 | CI workflow (base enforcement layer) | Bare repo | Sonnet |
+| #2 | DevContainer + mise (platform layer) | #1 | Sonnet |
 | #3 | Multi-layer review (3-layer framework) | #2 | Opus 200k |
-| #4 | Subconscious Machine Hook (PE/CE Coach) | #1 | Sonnet |
+| #4 | Subconscious Machine Hook (PE/CE Coach) | #2 | Sonnet |
 | #5 | Work Tracker Hook (Metrics Database) | #4 | Sonnet |
 | #6 | Agent Journal Hook | #4 | Sonnet |
 | #7 | lefthook + branch naming convention | #3 | Sonnet |
